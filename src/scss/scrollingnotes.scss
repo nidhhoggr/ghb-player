@@ -490,6 +490,11 @@ main.mobile {
       }
     }
   }
+  .currentNote {
+    border-left: 5px solid #fbc500;
+    border-right: 5px solid #fbc500;
+    width: 57px !important;
+  }
 }
 
 //The Great Highland Bagpipe's gracenotes, listed before the note they belong to
