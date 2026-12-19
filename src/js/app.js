@@ -11,7 +11,7 @@ import "../scss/vanilla-js-dropdown.css";
 import ABCSongs from "./songs";
 import ABCSong from "./song";
 import ABCPlayer from "./player";
-import Instrument from "./instruments/sackpipa";
+import Instrument from "./instruments/ghb";
 import Storage from "./storage";
 import HPS from "./hps";
 import StateManagement from "./state";

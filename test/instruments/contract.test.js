@@ -1,7 +1,8 @@
 import Sackpipa from "../../src/js/instruments/sackpipa";
+import GreatHighlandBagpipe from "../../src/js/instruments/ghb";
 import Instrument from "../../src/js/instruments/base";
 import FakeInstrument from "../support/fakeInstrument";
-import { instrument as instrumentConfig } from "../../src/js/config/base";
+import instrumentConfig from "../support/sackpipaConfig";
 
 const pitchToNoteName = require("../../src/js/abcjs/src/synth/pitch-to-note-name");
 
@@ -14,6 +15,7 @@ class Whistle extends Instrument {
 
 const implementations = {
   "the sackpipa": () => new Sackpipa({ ...instrumentConfig, pitchToNoteName }),
+  "the Great Highland Bagpipe": () => new GreatHighlandBagpipe({ pitchToNoteName }),
   "a minimal subclass of the base": () => new Whistle(),
   "the fake instrument used in the player tests": () => new FakeInstrument(),
 };
@@ -66,7 +68,7 @@ describe.each(Object.entries(implementations))("%s is an instrument", (_name, ma
 });
 
 describe("instruments that are built on the base", () => {
-  test.each(["the sackpipa", "a minimal subclass of the base"])("%s also has a pitch range and the extra-notes lookup", (name) => {
+  test.each(["the sackpipa", "the Great Highland Bagpipe", "a minimal subclass of the base"])("%s also has a pitch range and the extra-notes lookup", (name) => {
     const inst = implementations[name]();
     expect(inst.pitchRange.min).toBeLessThanOrEqual(inst.pitchRange.max);
     expect(inst.getPeno({ pitchIndex: 1 })).toBeUndefined();

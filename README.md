@@ -2,6 +2,7 @@
 
 ## Features
 
+* Great Highland Bagpipe: tunes are written in ABC with `K:HP` (G A B c d e f g a, with the F and C sharp), the note scroller and the note diagram show which holes of the chanter to cover, and the two tenor drones and the bass drone sound with the chanter.
 * Bootstrapped with [Webpack4 Boiler Plate](https://weareathlon.github.io/frontend-webpack-boilerplate/)
 * Built on top of a customized version of [ABCJS](https://paulrosen.github.io/abcjs/)
 * Build with local ABC files and add more ABC songs at runtime.
