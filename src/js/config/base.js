@@ -50,55 +50,18 @@ T: Title
 S: Subtitle
 R: Rhythm
 Z: Transcriber
-M:3/4
+M:2/4
 L:1/8
-Q: "BPM=100"
-K:Am fgp=1 transpose=0 tuning=0
-| A, D ^D E F ^F G ^G A ^A B C' ^C' D' ^D' E' |`
+Q: "BPM=80"
+K:HP transpose=0 tuning=0
+| G A B c d e f g a |`
 };
 
 export const instrument = {
-  tuningKey: "E/A",
+  tuningKey: "HP",
   midiProgram: 109, //the bagpipe
-  dronesEnabled: ["E4", "A3"],
-  isFirstGroupPlugged: true, //on all chnaters the high d note on the E/A tuning
-  isSecondGroupPlugged: false, //only on D/G and C/F tunings
+  dronesOn: true, //the two tenor drones and the bass drone sound with the chanter
   dronesSynth: null, //should be an instance of the instrumentDroneSynth above,
-  playableExtraNotes: {
-    0: {//for the E/A tuning
-      "F": [77], //[65, 77],
-      //"Db": [63, 75],
-      //"Bb": [70]
-    },
-  },
-  playableExtraNotesOptions: {
-    0: {
-      "61": {
-        "note_name": "Db",
-        "description": "This is possible on chanter with two holes in the bottom pinky scallop, both of which need covered to play D.",
-      },
-      "63": {
-        "note_name": "Eb",
-        "description": "Half cover the first bottom scallop with your pinky (E).",
-      },
-      "65": {
-        "note_name": "F",
-        "description": "Half cover the second bottom scallop with your pinky (Gb).",
-      },
-      "70": {
-        "note_name": "Bb",
-        "description": "Half cover the top ring finger scallop when playing A.",
-      },
-      "75": {
-        "note_name": "Eb",
-        "description": "Half cover the top thump scallop with your thumb (E).",
-      },
-      "77": {
-        "note_name": "F",
-        "description": "Squeeze the bag on high E."
-      }
-    },
-  }
 };
 
 export const hps = {
