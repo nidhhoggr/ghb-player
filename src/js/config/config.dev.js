@@ -4,11 +4,11 @@ const config = {
   ..._base,
   shouldDebug: true,
   debugDisabledModules: ["state"],
-  prodDomain: "ghb.folktabs.com",
+  prodDomain: "sackpipa.folktabs.com",
   isMobileBuild: false,
   errorReloadDisabled: false,
   environment: "dev",
-}
+};
 
 export default {
   ...config,

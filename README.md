@@ -113,4 +113,12 @@ $ npm run watch
 
 *BrowserSync UI* can be reached by default on this location: http://localhost:3001
 
+## Testing
 
+```
+npm test
+```
+
+Jest runs the tests in `test/` (the vendored `src/js/abcjs` suite is not included).
+Tests marked `test.failing` document known bugs: the suite stays green, and the change that
+fixes a bug turns its test into a plain `test`.

@@ -1,8 +1,8 @@
-import utils from "./utils";
 import config from "config";
+import utils from "./utils";
 
 const {
-  isNumber, 
+  isNumber,
   isPositiveNumber,
   debug,
   debugErr,
@@ -24,15 +24,16 @@ function StateManagement({options} = {}) {
 StateManagement.prototype.getState = () => (state);
 
 StateManagement.prototype.onAssessState = function onAssessState({playerInstance, onFinish, changeSong}) {
-   const { 
-    tempo, 
-    transposition, 
-    currentTuneIndex, 
+   const {
+    tempo,
+    transposition,
+    currentTuneIndex,
     currentNoteIndex,
     getCurrentTuningIndex,
     enableScrolling,
     isScrollingEnabled,
     instrumentOptions,
+    instrument,
     errorReloadCount,
     isEnabled,
     storage
@@ -40,13 +41,13 @@ StateManagement.prototype.onAssessState = function onAssessState({playerInstance
 
   if (changeSong && isNumber(currentTuneIndex)) {
     if (this.options?.player?.refreshWhenPossible) {
-      window.location.href = window.location.origin + window.location.pathname + `?cti=${currentTuneIndex}`
+      window.location.href = window.location.origin + window.location.pathname + `?cti=${currentTuneIndex}`;
     }
     else {
       try {
         history.replaceState({}, null, `?cti=${currentTuneIndex}`);
-        storage?.setMerge?.call(playerInstance, {key: "cti", val: currentTuneIndex}); 
-      } catch(err) {
+        storage?.setMerge?.call(playerInstance, {key: "cti", val: currentTuneIndex});
+      } catch (err) {
         console.error(err);
       }
       setTimeout(() => {
@@ -55,8 +56,7 @@ StateManagement.prototype.onAssessState = function onAssessState({playerInstance
     }
   }
   else if (!state.isActive) {
-    debug("State isActive return early")
-    return;
+    debug("State isActive return early");
   }
   else {
     const stateArray = [];
@@ -66,7 +66,7 @@ StateManagement.prototype.onAssessState = function onAssessState({playerInstance
     isNumber(currentTuneIndex) && stateArray.push(["cti", currentTuneIndex]);//contain zero
     isNumber(currentNoteIndex) && stateArray.push(["cni", currentNoteIndex]);
     isNumber(currentTuningIndex) && stateArray.push(["cci", currentTuningIndex]);//contains zero
-    stateArray.push(["pve", isEnabled?.pageView  ? 1 : 0]);
+    stateArray.push(["pve", isEnabled?.pageView ? 1 : 0]);
 
     //sometimes the scroller is disabled when it shouldn't be
     if (isEnabled?.pageView && !isScrollingEnabled?.call(playerInstance)) {
@@ -75,12 +75,14 @@ StateManagement.prototype.onAssessState = function onAssessState({playerInstance
 
     stateArray.push(["drs", isEnabled?.disableRepeatingSegments ? 1 : 0]);
     stateArray.push(["ddm", isEnabled?.disableDurationalMargins ? 1 : 0]);
-    stateArray.push(["fgp",instrumentOptions?.isFirstGroupPlugged ? 1 : 0]);
-    stateArray.push(["sgp",instrumentOptions?.isSecondGroupPlugged ? 1 : 0]);
+    if (instrument?.capabilities?.pluggableGroups) {
+      stateArray.push(["fgp", instrumentOptions?.isFirstGroupPlugged ? 1 : 0]);
+      stateArray.push(["sgp", instrumentOptions?.isSecondGroupPlugged ? 1 : 0]);
+    }
     if (isPositiveNumber(errorReloadCount)) {
-      const errReload = parseInt(errorReloadCount);
+      const errReload = parseInt(errorReloadCount, 10);
       if (errReload < config.errorReloadLimit) {
-        stateArray.push(["erc",  errorReloadCount]);
+        stateArray.push(["erc", errorReloadCount]);
       }
       else if (errReload >= config.errorReloadLimit) {
         debugErr("ERROR RELOAD LIMIT REACHED");
@@ -95,23 +97,23 @@ StateManagement.prototype.onAssessState = function onAssessState({playerInstance
       if (i == (stateArray.length - 1)) {
         const qpNew = queryParams.toString();
         if (qpNew !== qpOld) {
-          debug("Updating state and url",{qpOld, qpNew, stateArray});
+          debug("Updating state and url", {qpOld, qpNew, stateArray});
           try {
             history.replaceState(null, null, "?" + queryParams.toString());
           }
-          catch(err) {
+          catch (err) {
             console.error(err);
           }
           onFinish?.();
         }
-        else if(qpNew == qpOld) {
+        else if (qpNew == qpOld) {
           debug("State unchanged, nothing to do", onFinish);
           onFinish?.();
         }
       }
     });
   }
-}
+};
 
 StateManagement.prototype.idleWatcher = function idleWatcher({onInaction, inactiveTimeout = 20000, onReactivate, playerInstance}) {
   const self = this;
@@ -119,7 +121,8 @@ StateManagement.prototype.idleWatcher = function idleWatcher({onInaction, inacti
     state.isActive = true;
     debug("activity detected", {onInaction, inactiveTimeout});
     clearTimeout(idleInterval);
-    let i, aqcb;
+    let i,
+aqcb;
     callEvery(self.activityQueue, {timeout: 100, dequeue: true});
     if (onReactivate && state.wasInactive) {
       onReactivate();
@@ -132,15 +135,15 @@ StateManagement.prototype.idleWatcher = function idleWatcher({onInaction, inacti
       state.wasInactive = true;
       debug("inactivity detected");
       onInaction && onInaction();
-    }, inactiveTimeout);  // time is in milliseconds
+    }, inactiveTimeout); // time is in milliseconds
   }
   window.onload = resetTimer;
   window.onmousemove = resetTimer;
-  window.onmousedown = resetTimer;  // catches touchscreen presses as well      
-  window.ontouchstart = resetTimer; // catches touchscreen swipes as well 
-  window.onclick = resetTimer;      // catches touchpad clicks as well
-  window.onkeydown = resetTimer;   
+  window.onmousedown = resetTimer; // catches touchscreen presses as well
+  window.ontouchstart = resetTimer; // catches touchscreen swipes as well
+  window.onclick = resetTimer; // catches touchpad clicks as well
+  window.onkeydown = resetTimer;
   window.addEventListener('scroll', resetTimer, true); // improved; see comments
-}
+};
 
 export default StateManagement;
