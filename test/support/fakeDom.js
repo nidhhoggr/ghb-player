@@ -93,6 +93,10 @@ FakeElement.clickGuard = true;
 export function installFakeDom(titles = ["A", "B", "C"]) {
   const root = new FakeElement("body");
   const documentListeners = [];
+  //CustomEvent is a global only from Node 19; the dropdown does `new CustomEvent('change')`
+  if (typeof global.CustomEvent === "undefined") {
+    global.CustomEvent = class CustomEvent { constructor(type, init) { this.type = type; this.detail = init?.detail ?? null; } };
+  }
   global.document = {
     createElement: (tag) => new FakeElement(tag),
     addEventListener: (type, fn) => documentListeners.push([type, fn]),
