@@ -764,3 +764,39 @@ span.keySigUp {
     margin: 0px auto;
   }
 }
+
+//The Great Highland Bagpipe's chanter: the diagram of the holes to cover for the note
+.playable_tuning-hp {
+  width: 120px;
+  display: inline-block;
+  color: #000;
+  font-weight: bold;
+  text-align: center;
+
+  h1 {
+    font-size: 28px;
+    line-height: 36px;
+  }
+
+  svg.fingering {
+    width: 96px;
+    height: 224px;
+    circle {
+      stroke: #000;
+      stroke-width: 1.5;
+      &.covered {
+        fill: #2b2b2b;
+      }
+      &.open {
+        fill: #fff;
+      }
+      &.thumb {
+        stroke-dasharray: 2 2;//the back of the chanter
+      }
+    }
+  }
+
+  &.incompatible {
+    background-color: #ff500c;
+  }
+}

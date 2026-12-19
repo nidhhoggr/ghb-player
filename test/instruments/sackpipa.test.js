@@ -1,5 +1,5 @@
 import Instrument, { possibleTunings } from "../../src/js/instruments/sackpipa";
-import { instrument as instrumentConfig } from "../../src/js/config/base";
+import instrumentConfig from "../support/sackpipaConfig";
 
 const pitchToNoteName = require("../../src/js/abcjs/src/synth/pitch-to-note-name");
 

@@ -1,5 +1,6 @@
 import _ from "lodash";
 import utils from "./utils";
+import { fingeringDiagram } from "./fingering-diagram";
 
 const {
   isMobileUserAgent,
@@ -427,6 +428,13 @@ snd;
         snd.className = snd.className.replace("currentNote", "");
       }
     });
+    if (this.hasGraceNotes()) {
+      //the gracenotes of the note that is playing are the items just before it
+      const graceNotes = this.currentSong?.entireNoteSequence?.[index]?.graceNotes || 0;
+      Array.from(scrollingNoteDivs).forEach((snd, i) => {
+        snd.classList.toggle("currentGraceNote", graceNotes > 0 && i >= index - graceNotes && i < index);
+      });
+    }
   }
   return this.setNoteDiagram({pitchIndex: pitch, duration});
 };
@@ -732,11 +740,48 @@ ABCPlayer.prototype.reloadWindow = function(appendingObject) {
   }
 };
 
+//An instrument can add to the sequence abcjs builds for the audio (visualObj.setUpAudio, which it calls
+//every time the tune is loaded into the synth): the Great Highland Bagpipe's drones, and the volume
+//of its gracenotes, which abcjs would otherwise play at a volume of 1.
+ABCPlayer.prototype.adaptSequenceToInstrument = function adaptSequenceToInstrument(visualObj) {
+  const { capabilities } = this.instrument || {};
+  if (!visualObj?.setUpAudio || !(capabilities?.drones || capabilities?.graceNotes)) return;
+  const setUpAudio = visualObj.setUpAudio.bind(visualObj);
+  visualObj.setUpAudio = (params) => {
+    let sequence = setUpAudio(params);
+    if (capabilities.graceNotes && params?.voicesOff === true) {
+      sequence = this.instrument.fixGraceNoteVolume({sequence, timings: visualObj.noteTimings});
+    }
+    if (capabilities.drones) {
+      const meter = visualObj.getMeterFraction();
+      const meterSize = meter?.den ? meter.num / meter.den : 1;
+      //the synth controller measures the tune this way too
+      const secondsPerWholeNote = visualObj.millisecondsPerMeasure() / 1000 / meterSize;
+      sequence = this.instrument.addDronesToSequence({
+        sequence,
+        secondsPerWholeNote,
+        program: this.audioParams.options.program,
+      });
+    }
+    return sequence;
+  };
+};
+
+//What the instrument calls a note, when that is not the note's name (a piper's C is the C#)
+ABCPlayer.prototype.getNoteLabel = function getNoteLabel({pitchIndex, noteName}) {
+  return this.instrument?.getNoteLabel?.({pitchIndex, noteName}) ?? noteName;
+};
+
 //Takes from the instrument what the player needs to know about it.
 ABCPlayer.prototype.applyInstrument = function applyInstrument() {
   const { midiProgram } = this.instrument;
   //otherwise the program the player was configured with stays
   if (isNumber(midiProgram)) this.audioParams.options.program = midiProgram;
+};
+
+//Whether the gracenotes are listed in the scroller with the notes (the Great Highland Bagpipe's are)
+ABCPlayer.prototype.hasGraceNotes = function hasGraceNotes() {
+  return !!this.instrument?.capabilities?.graceNotes;
 };
 
 ABCPlayer.prototype.hasPluggableGroups = function hasPluggableGroups() {
@@ -985,11 +1030,21 @@ ABCPlayer.prototype.processClientParams = function(toSet) {
   callEvery(queueCallbacks);
 };
 
+//The diagram of the holes to cover for a pitch, for an instrument that has one ("" for the others)
+ABCPlayer.prototype.getFingeringDiagram = function getFingeringDiagram({pitchIndex, className} = {}) {
+  if (!this.instrument?.capabilities?.fingeringDiagram) return "";
+  return fingeringDiagram({
+    holes: this.instrument.getHoles?.(),
+    fingering: this.instrument.getFingering?.({pitchIndex}),
+    className,
+  });
+};
+
 ABCPlayer.prototype.setNoteDiagram = function({pitchIndex, currentNote}) {
   if (!this.playerOptions.showNoteDiagram) return;
   this.domBinding.noteDiagram.removeAttribute("data-tooltip");
   if (!currentNote) {
-    currentNote = this.abcjs.synth.pitchToNoteName[pitchIndex];
+    currentNote = this.getNoteLabel({pitchIndex, noteName: this.abcjs.synth.pitchToNoteName[pitchIndex]});
   }
   const tuningKey = this.instrument.getTuningKeyAbbr();
   if (!this.instrument.isPlayable({pitchIndex})) {
@@ -999,7 +1054,7 @@ ABCPlayer.prototype.setNoteDiagram = function({pitchIndex, currentNote}) {
     this.domBinding.noteDiagram.innerHTML = `<div class="playable_tuning-${tuningKey} incompatible playable_pitch-${pitchIndex}"><h1>${currentNote}</h1></div>`;
   }
   else {
-    this.domBinding.noteDiagram.innerHTML = `<div class="playable_tuning-${tuningKey} playable_pitch-${pitchIndex}"><h1>${currentNote}</h1></div>`;
+    this.domBinding.noteDiagram.innerHTML = `<div class="playable_tuning-${tuningKey} playable_pitch-${pitchIndex}"><h1>${currentNote}</h1>${this.getFingeringDiagram({pitchIndex})}</div>`;
   }
   const peno = this.instrument.getPeno({pitchIndex});
   if (peno) {
@@ -1033,6 +1088,21 @@ ABCPlayer.prototype.setCurrentSongNoteSequence = function({visualObj, onFinish})
       const noteName = this.abcjs.synth.pitchToNoteName[pitchIndex];
       const {duration} = line;
       const percentage = _.round((durationReached * 1000 / totalDuration), 5);
+      //the gracenotes come before the note they belong to, and are played at its time
+      const graceNotes = cmd === "note" && this.hasGraceNotes() ? (line.midiGraceNotePitches || []) : [];
+      graceNotes.forEach(({pitch: gracePitch, durationInMeasures}) => {
+        const graceIndex = this.currentSong.entireNoteSequence.push({
+          noteName: this.abcjs.synth.pitchToNoteName[gracePitch],
+          pitchIndex: gracePitch,
+          duration: durationInMeasures,
+          durationReached,
+          _percentage: percentage,
+          percentage: percentage.toString().replace(".", "_"),
+          isGraceNote: true,
+        }) - 1;
+        this.currentSong.entireNoteSequence[graceIndex].noteTimingIndex = lKey;
+        this.currentSong.entireNoteSequence[graceIndex].ensIndex = graceIndex;
+      });
       const ensIndex = this.currentSong.entireNoteSequence.push({
         noteName,
         pitchIndex,
@@ -1040,7 +1110,8 @@ ABCPlayer.prototype.setCurrentSongNoteSequence = function({visualObj, onFinish})
         durationReached,
         _percentage: percentage,
         percentage: percentage.toString().replace(".", "_"),
-        measureStart: line.measureStart
+        measureStart: line.measureStart,
+        graceNotes: graceNotes.length, //how many of the items before this one are its gracenotes
       }) - 1;
       this.audioParams.visualObj.noteTimings[lKey].ensIndex = ensIndex;
       this.currentSong.entireNoteSequence[ensIndex].noteTimingIndex = lKey;
@@ -1491,6 +1562,7 @@ midiButton;
             ...abcOptions
       });
       this.audioParams.visualObj = rendered?.[0];
+      this.adaptSequenceToInstrument(this.audioParams.visualObj);
       debug(`recreating visual obj on selector ${selector}`, this.audioParams.visualObj, calledFrom);
     } catch (err) {
       debugErr(err);
@@ -1612,16 +1684,18 @@ function scrollingNoteItemIterator({section, item}) {
     ensIndex,
     noteTimingIndex,
     percentage,
-    measureStart
+    measureStart,
+    isGraceNote
   } = item;
   if (!pitchIndex) return;
+  const label = this.getNoteLabel({pitchIndex, noteName});
   const dur = _.ceil(duration * 100);
   const durr = _.ceil(duration, 4);
   if (!this.instrument.isPlayable({pitchIndex})) {
     section.classList.add(`unplayable_note`);
     section.classList.add(`exceeds_pitch_range`);
     section.classList.add(`exceeded-pitch-${pitchIndex}`);
-    section.innerHTML = `<h4>${noteName}</h4>`;
+    section.innerHTML = `<h4>${label}</h4>`;
   }
   else if (_.get(this.currentSong, "compatibility.compatiblePitches.incompatible")?.includes?.(pitchIndex)) {
     section.classList.add(`unplayable_pitch-${pitchIndex}`);
@@ -1631,7 +1705,7 @@ function scrollingNoteItemIterator({section, item}) {
     }
     section.classList.add(`unplayable_note`);
     section.classList.add(`incompatible_pitch`);
-    section.innerHTML = `<h4>${noteName}</h4>`;
+    section.innerHTML = `<h4>${label}</h4>`;
   }
   else {
     section.classList.add(`playable_pitch-${pitchIndex}`);
@@ -1641,11 +1715,16 @@ function scrollingNoteItemIterator({section, item}) {
       section.setAttribute("data-tooltip", peno.description);
     }
     if (this.playerOptions.showPlayableNoteNamesInScroller) {
-      section.innerHTML = `<h4>${noteName}</h4><div></div>`;
+      section.innerHTML = `<h4>${label}</h4>${this.getFingeringDiagram({pitchIndex, className: "fingering scroller-fingering"})}<div></div>`;
     }
     else {
       section.innerHTML = `<div></div>`;
     }
+  }
+  if (isGraceNote) {
+    //a gracenote shows its fingering but has no length of its own to draw
+    section.classList.add("grace_note");
+    section.querySelector(":scope > div")?.remove();
   }
   section.setAttribute("data-ensindex", ensIndex);
   section.setAttribute("data-notetimingindex", noteTimingIndex);
