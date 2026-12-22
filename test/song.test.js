@@ -23,6 +23,14 @@ describe("header parsing", () => {
     expect(s.original.tempo).toBe(90);
   });
 
+  test("knows whether the song says which tuning it is for", () => {
+    expect(song(["X:1", "T:t", "K:Am fgp=1 tuning=1", "|C|"]).hasTuning).toBe(true);
+    expect(song(["X:1", "T:t", "K:Am fgp=1 tuning=0", "|C|"]).hasTuning).toBe(true);
+    expect(song(["X:1", "T:t", "K:Am fgp=1", "|C|"]).hasTuning).toBe(false);
+    //an index that the instrument has no tuning for is ignored
+    expect(song(["X:1", "T:t", "K:Am tuning=9", "|C|"]).hasTuning).toBe(false);
+  });
+
   test("reads fgp, sgp and tuning from the K: line", () => {
     const s = song(["X:1", "T:t", "K:Am fgp=1 sgp=0 tuning=2", "|C|"]);
     expect(s.fgp).toBe(1);

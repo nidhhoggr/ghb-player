@@ -1,5 +1,4 @@
 /* eslint-disable class-methods-use-this -- the chanter is one fixed table, but these are the methods the player asks any instrument */
-import _ from "lodash";
 import Instrument from "./base";
 
 //The Great Highland Bagpipe is written in ABC as K:HP: the F and C are sharp and the G is natural, so
@@ -52,28 +51,24 @@ export const FINGERINGS = {
   81: [0, 0, 0, 1, 1, 1, 1, 0], //high A
 };
 
-//The drones sound in A. The two tenor drones are an octave below the chanter's low A and the bass
-//drone two octaves below it. Where the pitch is the chanter's own, written pitch for pitch.
-export const DRONES = [
-  {name: "tenor", note: "A3", pitch: 57, volume: 60},
-  {name: "bass", note: "A2", pitch: 45, volume: 70},
-];
+//The drones sound in A: the two tenor drones, an octave below the chanter's low A, and the bass drone two octaves
+//below it (config.instrument.dronesEnabled: A3 and A2, in that order). The bass drone is a little louder.
+export const DRONE_NOTES = ["A3", "A2"];
+export const BASS_DRONE_INDEX = 1;
+export const BASS_DRONE_VOLUME = 70; //of 127
 
 //2/3 of the 127 a note has at full volume, which is what abcjs means a gracenote to be
 export const GRACE_NOTE_VOLUME = 85;
 
-//how often a drone note is started again, and how long each lasts (a little longer, so they overlap)
-export const DRONE_STEP_SECONDS = 2;
-export const DRONE_NOTE_SECONDS = 2.3;
-
 export default class GreatHighlandBagpipe extends Instrument {
   constructor({
-    dronesOn = true,
+    dronesEnabled = DRONE_NOTES, //the notes of the drones
     capabilities = {},
     ...options
   } = {}) {
     super({
       ...options,
+      dronesEnabled,
       possibleTunings,
       capabilities: {
         pluggableGroups: false,
@@ -83,7 +78,6 @@ export default class GreatHighlandBagpipe extends Instrument {
         ...capabilities,
       },
     });
-    this.dronesOn = dronesOn;
     this.init();
   }
 
@@ -110,13 +104,9 @@ export default class GreatHighlandBagpipe extends Instrument {
     return FINGERINGS[pitchIndex];
   }
 
-  //The drones, as { name, pitch, volume }. Empty when they are off.
+  //The drones (see the base instrument), with the bass drone's own volume
   getDrones() {
-    return this.dronesOn ? DRONES.map((drone) => ({...drone})) : [];
-  }
-
-  setDronesOn(on) {
-    this.dronesOn = !!on;
+    return super.getDrones().map((drone) => (drone.index === BASS_DRONE_INDEX && !drone.extra ? {...drone, volume: BASS_DRONE_VOLUME} : drone));
   }
 
   //abcjs plays a gracenote at 2/3 of its note's volume. The player flattens every note to the full
@@ -135,34 +125,6 @@ export default class GreatHighlandBagpipe extends Instrument {
       (timing?.midiGraceNotePitches || []).forEach((grace) => {
         if (isSilent(grace)) grace.volume = GRACE_NOTE_VOLUME;
       });
-    });
-    return sequence;
-  }
-
-  //Adds the drones to a flattened sequence (what abcjs's setUpAudio returns) as notes held for the
-  //whole tune. The soundfont's samples last about 2.4 seconds, so a drone is a chain of notes that
-  //overlap a little rather than one long note. secondsPerWholeNote converts the sequence's
-  //durations (in whole notes) to seconds. Returns the same sequence.
-  addDronesToSequence({sequence, secondsPerWholeNote, program = this.midiProgram}) {
-    const drones = this.getDrones();
-    if (!drones.length || !sequence?.totalDuration || !(secondsPerWholeNote > 0)) return sequence;
-    const step = DRONE_STEP_SECONDS / secondsPerWholeNote;
-    const length = DRONE_NOTE_SECONDS / secondsPerWholeNote;
-    drones.forEach(({pitch, volume}) => {
-      const track = [{cmd: "program", channel: 0, instrument: program}];
-      for (let start = 0; start < sequence.totalDuration; start += step) {
-        track.push({
-          cmd: "note",
-          pitch,
-          volume,
-          start,
-          //the last note stops with the tune
-          duration: _.min([length, sequence.totalDuration - start + 0.0001]),
-          gap: 0,
-          instrument: program,
-        });
-      }
-      sequence.tracks.push(track);
     });
     return sequence;
   }

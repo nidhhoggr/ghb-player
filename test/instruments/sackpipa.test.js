@@ -175,7 +175,7 @@ describe("what the instrument says about itself", () => {
   });
 
   test("the sackpipa has pluggable groups", () => {
-    expect(make().capabilities).toEqual({ pluggableGroups: true });
+    expect(make().capabilities).toEqual({ pluggableGroups: true, drones: true });
   });
 
   test("capabilities can be turned off, without losing the others", () => {
@@ -196,5 +196,112 @@ describe("what the instrument says about itself", () => {
     inst.setTuningKey("D/G");
     expect(inst.isPlayable({ pitchIndex: 77 })).toBe(false);
     expect(inst.isPlayable({ pitchIndex: 60 })).toBe(true);
+  });
+});
+
+describe("drones", () => {
+  const dronePitches = (inst) => inst.getDrones().map((d) => d.pitch);
+
+  test("each tuning has the drones of the config: E and A, D and G, C and F", () => {
+    expect(dronePitches(make())).toEqual([64, 57]);
+    expect(dronePitches(make({ tuningKeyIndex: 1 }))).toEqual([62, 55]);
+    expect(dronePitches(make({ tuningKeyIndex: 2 }))).toEqual([60, 53]);
+  });
+
+  test("they follow the tuning when it is switched", () => {
+    const inst = make();
+    inst.setTuningKey("D/G");
+    expect(dronePitches(inst)).toEqual([62, 55]);
+    inst.setTuningKey("C/F");
+    expect(dronePitches(inst)).toEqual([60, 53]);
+  });
+
+  test("the config can turn them off", () => {
+    expect(make({ dronesOn: false }).getDrones()).toEqual([]);
+  });
+});
+
+describe("plugs", () => {
+  test("they are the first and second group, by the fgp and sgp parameters", () => {
+    expect(make().getPlugSlots()).toEqual([
+      { index: 0, param: "fgp", plugged: true },
+      { index: 1, param: "sgp", plugged: false },
+    ]);
+  });
+
+  test("they follow the options", () => {
+    const slots = make({ isFirstGroupPlugged: false, isSecondGroupPlugged: true }).getPlugSlots();
+    expect(slots.map(({ plugged }) => plugged)).toEqual([false, true]);
+  });
+
+  test("the E/A chanter has the first to toggle, the D/G and C/F chanters both", () => {
+    expect(make().getPlugs().map(({ index }) => index)).toEqual([0]);
+    ["D/G", "C/F"].forEach((tuningKey) => {
+      const inst = make();
+      inst.setTuningKey(tuningKey);
+      expect(inst.getPlugs().map(({ index }) => index)).toEqual([0, 1]);
+    });
+  });
+
+  //each plug picks one of two notes
+  describe("the notes the plugs rule out", () => {
+    const notesOf = (tuningKey, options) => {
+      const inst = make(options);
+      inst.setTuningKey(tuningKey);
+      return inst.getTuningNotes();
+    };
+    const pitches = (notes) => Object.keys(notes).reduce((all, n) => all.concat(notes[n]), []).sort();
+
+    test("D/G: plugged plays Bb and the high C, unplugged plays B and Db", () => {
+      const plugged = notesOf("D/G", { isFirstGroupPlugged: true, isSecondGroupPlugged: true });
+      expect(plugged).toHaveProperty("Bb");
+      expect(plugged).not.toHaveProperty("B");
+      expect(plugged).not.toHaveProperty("Db");
+      expect(plugged.C).toEqual([60, 72]);
+      const unplugged = notesOf("D/G", { isFirstGroupPlugged: false, isSecondGroupPlugged: false });
+      expect(unplugged).toHaveProperty("B");
+      expect(unplugged).not.toHaveProperty("Bb");
+      expect(unplugged).toHaveProperty("Db");
+      expect(unplugged.C).toEqual([60]);
+    });
+
+    test("C/F: plugged plays Ab and the high Bb, unplugged plays A and B", () => {
+      const plugged = notesOf("C/F", { isFirstGroupPlugged: true, isSecondGroupPlugged: true });
+      expect(plugged).toHaveProperty("Ab");
+      expect(plugged).not.toHaveProperty("A");
+      expect(plugged).not.toHaveProperty("B");
+      expect(plugged.Bb).toEqual([58, 70]);
+      const unplugged = notesOf("C/F", { isFirstGroupPlugged: false, isSecondGroupPlugged: false });
+      expect(unplugged).toHaveProperty("A");
+      expect(unplugged).not.toHaveProperty("Ab");
+      expect(unplugged).toHaveProperty("B");
+      expect(unplugged.Bb).toEqual([58]);
+    });
+
+    test("the plugs are independent, and each plugged chanter has the same number of notes", () => {
+      const count = (first, second) => pitches(notesOf("D/G", { isFirstGroupPlugged: first, isSecondGroupPlugged: second })).length;
+      expect(count(true, true)).toBe(count(false, false));
+      expect(count(true, false)).toBe(count(false, true));
+    });
+
+    test("they are all played when the groups may be played unplugged individually", () => {
+      const notes = notesOf("D/G", { isFirstGroupPlugged: false, isSecondGroupPlugged: false, canPlayUnpluggedGroupsIndividually: true });
+      expect(notes).toHaveProperty("Bb");
+      expect(notes.C).toEqual([60, 72]);
+    });
+
+    test("the pitch range follows the plugs", () => {
+      const inst = make({ isFirstGroupPlugged: false, isSecondGroupPlugged: false });
+      inst.setTuningKey("C/F");
+      expect(inst.pitchRange.min).toBe(58);
+      expect(inst.pitchRange.max).toBe(72);
+    });
+  });
+
+  test("the options that plug each", () => {
+    const inst = make();
+    expect(inst.getPlugOptions(0, false)).toEqual({ isFirstGroupPlugged: false });
+    expect(inst.getPlugOptions(1, true)).toEqual({ isSecondGroupPlugged: true });
+    expect(inst.getPlugOptions(2, true)).toEqual({});
   });
 });

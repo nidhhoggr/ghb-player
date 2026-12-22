@@ -18,6 +18,8 @@ export default class Sackpipa extends Instrument {
       capabilities: {
         //the holes can be plugged in two groups (fgp / sgp, and their buttons)
         pluggableGroups: true,
+        //the drones (dronesEnabled in the config) sound with the chanter
+        drones: true,
         ...capabilities,
       },
     });
@@ -25,6 +27,27 @@ export default class Sackpipa extends Instrument {
     this.isFirstGroupPlugged = isFirstGroupPlugged;
     this.isSecondGroupPlugged = isSecondGroupPlugged;
     this.init();
+  }
+
+  //The two plugs, as the fgp and sgp parameters. The E/A chanter has only the first.
+  getPlugSlots() {
+    return [
+      { index: 0, param: "fgp", plugged: this.isFirstGroupPlugged },
+      { index: 1, param: "sgp", plugged: this.isSecondGroupPlugged },
+    ];
+  }
+
+  getPlugs() {
+    return this.tuningKey === "E/A" ? this.getPlugSlots().slice(0, 1) : this.getPlugSlots();
+  }
+
+  // eslint-disable-next-line class-methods-use-this
+  getPlugOptions(index, plugged) {
+    switch (index) {
+      case 0: return { isFirstGroupPlugged: !!plugged };
+      case 1: return { isSecondGroupPlugged: !!plugged };
+      default: return {};
+    }
   }
 
   getTuningKeyAbbr() {
@@ -36,6 +59,20 @@ export default class Sackpipa extends Instrument {
       default:
         return "invalidTuningKey";
     }
+  }
+
+  //The notes of the D/G and C/F chanters, less those that the plugs rule out. Each plug chooses
+  //between two notes: `whenPlugged` is the note that is not played when it is plugged, and
+  //`whenUnplugged` (a note, or one pitch of a note) the one that is not played when it is not.
+  applyPlugs(notes, { first, second }) {
+    const omit = (all, rule, plugged) => {
+      if (plugged) return _.omit(all, [rule.whenPlugged]);
+      if (this.canPlayUnpluggedGroupsIndividually) return all;
+      if (typeof rule.whenUnplugged === "string") return _.omit(all, [rule.whenUnplugged]);
+      const { note, pitch } = rule.whenUnplugged;
+      return { ...all, [note]: [].concat(all[note]).filter((p) => p !== pitch) };
+    };
+    return omit(omit(notes, first, this.isFirstGroupPlugged), second, this.isSecondGroupPlugged);
   }
 
   getTuningNotes({tuningKey} = {}) {
@@ -89,20 +126,11 @@ export default class Sackpipa extends Instrument {
         //C, [Db], D, [Eb], E, F, Gb, G, [Ab], A, Bb, B, C, Db, D
         //60 61    62 63    64 65 66  67 68    69 70  71 72 73  74
         //notes = ["C", "D", "E", "F", "Gb", "G", "A", "Bb", "B", "Db"];
-        /*
-        if (this.isFirstGroupPlugged) {
-          notes = _.omit(notes, ["B"]);
-        }
-        else if (!this.isFirstGroupPlugged && !this.canPlayUnpluggedGroupsIndividually) {
-          notes = _.omit(notes, ["Bb"]);
-        }
-        if (this.isSecondGroupPlugged) {
-          notes = _.omit(notes, ["Db"]);
-        }
-        else if (!this.isSecondGroupPlugged && !this.canPlayUnpluggedGroupsIndividually) {
-          notes["C"] = _.omit(notes["C"], [72]);
-        }
-        */
+        //each plug picks one of two notes: plugged is Bb and the high C, unplugged is B and Db
+        notes = this.applyPlugs(notes, {
+          first: { whenPlugged: "B", whenUnplugged: "Bb" },
+          second: { whenPlugged: "Db", whenUnplugged: { note: "C", pitch: 72 } },
+        });
         break;
       }
       case "C/F": {
@@ -127,20 +155,11 @@ export default class Sackpipa extends Instrument {
         //      _B =B C'
         //
         //notes = ["Bb", "C", "D", "Eb", "E", "F", "G", "Ab", "A", "B"];
-        /*
-        if (this.isFirstGroupPlugged) {
-          notes = _.omit(notes, ["A"]);
-        }
-        else if (!this.isFirstGroupPlugged && !this.canPlayUnpluggedGroupsIndividually) {
-          notes = _.omit(notes, ["Ab"]);
-        }
-        if (this.isSecondGroupPlugged) {
-          notes = _.omit(notes, ["B"]);
-        }
-        else if (!this.isSecondGroupPlugged && !this.canPlayUnpluggedGroupsIndividually) {
-          notes["Bb"] = _.omit(notes["Bb"], [70]);
-        }
-        */
+        //each plug picks one of two notes: plugged is Ab and Bb, unplugged is A and B
+        notes = this.applyPlugs(notes, {
+          first: { whenPlugged: "A", whenUnplugged: "Ab" },
+          second: { whenPlugged: "B", whenUnplugged: { note: "Bb", pitch: 70 } },
+        });
         break;
       }
     }

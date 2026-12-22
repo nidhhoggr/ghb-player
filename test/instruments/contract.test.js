@@ -42,7 +42,7 @@ describe.each(Object.entries(implementations))("%s is an instrument", (_name, ma
   test("answers the questions the player asks", () => {
     const inst = make();
     ["isPlayable", "getPeno", "getTuningKeyAbbr", "getTuningKeyByIndex", "setTuningKey",
-      "getCompatiblePitches", "getCompatibleNotes"].forEach((method) => {
+      "getCompatiblePitches", "getCompatibleNotes", "getPlugSlots", "getPlugs", "getPlugOptions"].forEach((method) => {
       expect(typeof inst[method]).toBe("function");
     });
     expect(typeof inst.isPlayable({ pitchIndex: 62 })).toBe("boolean");
