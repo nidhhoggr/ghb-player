@@ -1,7 +1,8 @@
 import _ from "lodash";
 import Instrument, {
-  possibleTunings, FINGERINGS, HOLES, NOTE_LABELS, DRONES, DRONE_STEP_SECONDS, DRONE_NOTE_SECONDS, GRACE_NOTE_VOLUME,
+  possibleTunings, FINGERINGS, HOLES, NOTE_LABELS, BASS_DRONE_VOLUME, GRACE_NOTE_VOLUME,
 } from "../../src/js/instruments/ghb";
+import { DRONE_STEP_SECONDS, DRONE_NOTE_SECONDS, DRONE_VOLUME } from "../../src/js/instruments/base";
 import { instrument as instrumentConfig } from "../../src/js/config/base";
 
 const pitchToNoteName = require("../../src/js/abcjs/src/synth/pitch-to-note-name");
@@ -102,7 +103,9 @@ describe("fingerings", () => {
 describe("drones", () => {
   test("are the two tenors and the bass, in A, and their notes can be loaded", () => {
     const drones = make().getDrones();
-    expect(drones.map(({ name }) => name)).toEqual(["tenor", "bass"]);
+    expect(drones.map(({ note }) => note)).toEqual(["A3", "A2"]);
+    //the bass is a little louder
+    expect(drones.map(({ volume }) => volume)).toEqual([DRONE_VOLUME, BASS_DRONE_VOLUME]);
     //an octave and two octaves below the chanter's low A
     expect(drones.map(({ pitch }) => pitch)).toEqual([69 - 12, 69 - 24]);
     drones.forEach(({ pitch, note }) => expect(pitchToNoteName[pitch]).toBe(note));
@@ -112,7 +115,7 @@ describe("drones", () => {
     const inst = make({ dronesOn: false });
     expect(inst.getDrones()).toEqual([]);
     inst.setDronesOn(true);
-    expect(inst.getDrones()).toHaveLength(DRONES.length);
+    expect(inst.getDrones()).toHaveLength(2);
   });
 
   describe("in a sequence", () => {

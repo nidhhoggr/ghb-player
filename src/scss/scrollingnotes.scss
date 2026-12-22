@@ -370,6 +370,28 @@ main.mobile {
     @include playable-note;
     background-position: -454px 0px;
   }
+  //the notes that the plugs rule out: they can be played with a plug out or in, so the
+  //chanter shows through the colour (as it does on E/A)
+  .unplayable_pitch-70 {
+    @include playable-note;
+    background-position: -288px 0px;
+    background-blend-mode: color-burn;
+  }
+  .unplayable_pitch-71 {
+    @include playable-note;
+    background-position: -330px 0px;
+    background-blend-mode: color-burn;
+  }
+  .unplayable_pitch-72 {
+    @include playable-note;
+    background-position: -372px 0px;
+    background-blend-mode: color-burn;
+  }
+  .unplayable_pitch-73 {
+    @include playable-note;
+    background-position: -412px 0px;
+    background-blend-mode: color-burn;
+  }
 }
 
 .scrolling_notes-playable_tuning-cf {
@@ -448,6 +470,28 @@ main.mobile {
   .playable_pitch-72 {//E5
     @include playable-note;
     background-position: -454px 0px;
+  }
+  //the notes that the plugs rule out: they can be played with a plug out or in, so the
+  //chanter shows through the colour (as it does on E/A)
+  .unplayable_pitch-68 {
+    @include playable-note;
+    background-position: -288px 0px;
+    background-blend-mode: color-burn;
+  }
+  .unplayable_pitch-69 {
+    @include playable-note;
+    background-position: -330px 0px;
+    background-blend-mode: color-burn;
+  }
+  .unplayable_pitch-70 {
+    @include playable-note;
+    background-position: -372px 0px;
+    background-blend-mode: color-burn;
+  }
+  .unplayable_pitch-71 {
+    @include playable-note;
+    background-position: -412px 0px;
+    background-blend-mode: color-burn;
   }
 }
 

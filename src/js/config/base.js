@@ -60,7 +60,8 @@ K:HP transpose=0 tuning=0
 export const instrument = {
   tuningKey: "HP",
   midiProgram: 109, //the bagpipe
-  dronesOn: true, //the two tenor drones and the bass drone sound with the chanter
+  dronesEnabled: ["A3", "A2"], //the notes of the drones: the tenor drones' A and the bass drone's A
+  dronesOn: true, //the drones sound with the chanter
   dronesSynth: null, //should be an instance of the instrumentDroneSynth above,
 };
 

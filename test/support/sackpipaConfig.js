@@ -3,7 +3,13 @@
 const instrument = {
   tuningKey: "E/A",
   midiProgram: 109, //the bagpipe
-  dronesEnabled: ["E4", "A3"],
+  //the notes of the drones, by tuning index: the E/A, D/G and C/F chanters' two drones
+  dronesEnabled: {
+    0: ["E4", "A3"],
+    1: ["D4", "G3"],
+    2: ["C4", "F3"],
+  },
+  dronesOn: true, //the drones sound with the chanter
   isFirstGroupPlugged: true, //on all chnaters the high d note on the E/A tuning
   isSecondGroupPlugged: false, //only on D/G and C/F tunings
   dronesSynth: null, //should be an instance of the instrumentDroneSynth above,

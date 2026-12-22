@@ -17,6 +17,9 @@ export default class FakeInstrument {
   getTuningKeyAbbr() { return "solo"; }
   getTuningKeyByIndex() { return "Solo"; }
   getPeno() {}
+  getPlugSlots() { return []; }
+  getPlugs() { return []; }
+  getPlugOptions() { return {}; }
   getCompatiblePitches() { return { compatible: [], incompatible: [], unplayable: [], _incompatible: [] }; }
   getCompatibleNotes() { return { compatible: [], incompatible: [], unplayable: [], _incompatible: [] }; }
 }
