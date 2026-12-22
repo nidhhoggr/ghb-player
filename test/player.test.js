@@ -911,6 +911,19 @@ describe("controls for the drones", () => {
     expect(player.instrument.getDrones().map((d) => d.pitch)).toEqual([52, 45]);
   });
 
+  test("the drone controls name the drones of the tuning, when it is changed", () => {
+    const player = dronePlayer();
+    delete player._updateTuning; //the real one, with the tune set stubbed out
+    player.setTune = jest.fn(({ onSuccess }) => onSuccess());
+    player.updateDroneControls();
+    expect(player.domBinding.currentDroneTranspose.innerText).toBe("E/A");
+    player._updateTuning(1);
+    expect(player.instrument.tuningKey).toBe("D/G");
+    expect(player.domBinding.currentDroneTranspose.innerText).toBe("D/G");
+    player._updateTuning(0);
+    expect(player.domBinding.currentDroneTranspose.innerText).toBe("E/A");
+  });
+
   test("each drone can be turned off and on, and the tune is reloaded to hear it", () => {
     const player = dronePlayer();
     player.droneToggle2();
