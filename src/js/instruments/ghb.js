@@ -1,5 +1,5 @@
 /* eslint-disable class-methods-use-this -- the chanter is one fixed table, but these are the methods the player asks any instrument */
-import Instrument from "./base";
+import Instrument from "folktabs-core/src/js/instruments/base";
 
 //The Great Highland Bagpipe is written in ABC as K:HP: the F and C are sharp and the G is natural, so
 //the nine notes of the chanter written G A B c d e f g a sound as G A B C# D E F# G A.

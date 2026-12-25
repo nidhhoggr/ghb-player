@@ -2,10 +2,10 @@ import _ from "lodash";
 import Instrument, {
   possibleTunings, FINGERINGS, HOLES, NOTE_LABELS, BASS_DRONE_VOLUME, GRACE_NOTE_VOLUME,
 } from "../../src/js/instruments/ghb";
-import { DRONE_STEP_SECONDS, DRONE_NOTE_SECONDS, DRONE_VOLUME } from "../../src/js/instruments/base";
+import { DRONE_STEP_SECONDS, DRONE_NOTE_SECONDS, DRONE_VOLUME } from "folktabs-core/src/js/instruments/base";
 import { instrument as instrumentConfig } from "../../src/js/config/base";
 
-const pitchToNoteName = require("../../src/js/abcjs/src/synth/pitch-to-note-name");
+const pitchToNoteName = require("folktabs-core/src/js/abcjs/src/synth/pitch-to-note-name");
 
 const make = (overrides = {}) => new Instrument({ ...instrumentConfig, pitchToNoteName, ...overrides });
 const sorted = (a) => [...a].sort((x, y) => x - y);
