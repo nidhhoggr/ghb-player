@@ -69,6 +69,10 @@ export const BASS_DRONE_VOLUME = 70; //of 127
 //2/3 of the 127 a note has at full volume, which is what abcjs means a gracenote to be
 export const GRACE_NOTE_VOLUME = 85;
 
+//How long a gracenote sounds at most, in milliseconds, whatever the tempo. abcjs gives the gracenotes of a note half of
+//the note's time together, which is far longer than a piper plays them.
+export const MAX_GRACE_NOTE_MS = 35;
+
 export default class GreatHighlandBagpipe extends Instrument {
   constructor({
     dronesEnabled = DRONE_NOTES, //the notes of the drones
@@ -119,6 +123,53 @@ export default class GreatHighlandBagpipe extends Instrument {
   //The drones (see the base instrument), with the bass drone's own volume
   getDrones() {
     return super.getDrones().map((drone) => (drone.index === BASS_DRONE_INDEX && !drone.extra ? {...drone, volume: BASS_DRONE_VOLUME} : drone));
+  }
+
+  //abcjs gives the gracenotes of a note half of its time, one after the other, and then the note takes what is left.
+  //This keeps each gracenote to at most maxMs and gives the time they do not take back to the note, which starts
+  //earlier and ends where it did. The gracenotes are the notes of volume 1 in the sequence (abcjs plays them at 2/3 of
+  //the volume of their note, which is 1 when the player flattens the volumes), so this is done before
+  //fixGraceNoteVolume. timings are the tune's noteTimings, whose gracenotes are kept to the same length.
+  //secondsPerWholeNote is how long a whole note lasts, as the synth measures it. Returns the same sequence.
+  shortenGraceNotes({sequence, timings = [], secondsPerWholeNote, maxMs = MAX_GRACE_NOTE_MS}) {
+    const maxDuration = maxMs / 1000 / secondsPerWholeNote; //in whole notes, as the sequence is
+    if (!(maxDuration > 0) || !Number.isFinite(maxDuration)) return sequence;
+    const isGrace = (event) => event.cmd === "note" && event.volume === 1;
+    const sameTime = (a, b) => Math.abs(a - b) < 1e-6;
+    (sequence?.tracks || []).forEach((track) => {
+      let i = 0;
+      while (i < track.length) {
+        if (!isGrace(track[i])) {
+          i += 1;
+        }
+        else {
+          let end = i;
+          while (end < track.length && isGrace(track[end])) end += 1;
+          const graces = track.slice(i, end);
+          const [{start}] = graces;
+          const took = graces.reduce((sum, grace) => sum + grace.duration, 0);
+          let at = start;
+          graces.forEach((grace) => {
+            grace.duration = Math.min(grace.duration, maxDuration);
+            grace.start = at;
+            at += grace.duration;
+          });
+          const saved = took - (at - start);
+          //the note (or the notes of a chord) that began where the gracenotes ended
+          for (let k = end; saved > 0 && k < track.length && sameTime(track[k].start, start + took); k += 1) {
+            track[k].start = at;
+            track[k].duration += saved;
+          }
+          i = end;
+        }
+      }
+    });
+    timings.forEach((timing) => {
+      (timing?.midiGraceNotePitches || []).forEach((grace) => {
+        grace.durationInMeasures = Math.min(grace.durationInMeasures, maxDuration);
+      });
+    });
+    return sequence;
   }
 
   //abcjs plays a gracenote at 2/3 of its note's volume. The player flattens every note to the full

@@ -212,3 +212,69 @@ describe("gracenote volume", () => {
     expect(() => make().fixGraceNoteVolume({ sequence: undefined })).not.toThrow();
   });
 });
+
+describe("shortening the gracenotes", () => {
+  //the tune as abcjs makes the audio of it: the gracenotes are the notes of volume 1, and take half of their note's time
+  const abcjs = require("folktabs-core/src/js/abcjs");
+
+  const audioOf = (abc) => {
+    const tune = abcjs.renderAbcHeadless("*", abc, {})[0];
+    const sequence = tune.setUpAudio({ qpm: 80, defaultQpm: 80, voicesOff: true });
+    const meter = tune.getMeterFraction();
+    const secondsPerWholeNote = tune.millisecondsPerMeasure() / 1000 / (meter.num / meter.den);
+    return { tune, sequence, secondsPerWholeNote };
+  };
+  const notes = (sequence) => sequence.tracks[0].filter((event) => event.cmd === "note");
+  const ABC = "X:1\nM:6/8\nL:1/8\nQ:80\nK:HP\n{gfg}f2A|{g}A3|\n";
+
+  test("keeps each gracenote to the longest there is, in time, whatever the tempo", () => {
+    const { sequence, secondsPerWholeNote } = audioOf(ABC);
+    const before = notes(sequence).map((n) => ({ ...n }));
+    expect(before.filter((n) => n.volume === 1).map((n) => n.duration * secondsPerWholeNote)).toEqual(
+      [0.25, 0.25, 0.25, 1.125].map((s) => expect.closeTo(s, 5)),
+    );
+    make().shortenGraceNotes({ sequence, secondsPerWholeNote, maxMs: 35 });
+    const graces = notes(sequence).filter((n) => n.volume === 1);
+    expect(graces).toHaveLength(4);
+    graces.forEach((g) => expect(g.duration * secondsPerWholeNote).toBeLessThanOrEqual(0.035 + 1e-9));
+  });
+
+  test("the gracenotes follow each other, and the note starts when they end and ends where it did", () => {
+    const { sequence, secondsPerWholeNote } = audioOf(ABC);
+    const before = notes(sequence).map((n) => ({ ...n }));
+    make().shortenGraceNotes({ sequence, secondsPerWholeNote, maxMs: 35 });
+    const after = notes(sequence);
+    expect(after.map((n) => n.pitch)).toEqual(before.map((n) => n.pitch));
+    const [g1, g2, g3, f] = after;
+    expect(g1.start).toBeCloseTo(before[0].start, 9); //still where the note was
+    expect(g2.start).toBeCloseTo(g1.start + g1.duration, 9);
+    expect(g3.start).toBeCloseTo(g2.start + g2.duration, 9);
+    expect(f.start).toBeCloseTo(g3.start + g3.duration, 9);
+    expect(f.start + f.duration).toBeCloseTo(before[3].start + before[3].duration, 9); //the end is where it was
+    expect(f.duration).toBeGreaterThan(before[3].duration);
+    //what follows is untouched
+    expect(after[4].start).toBeCloseTo(before[4].start, 9);
+  });
+
+  test("the gracenotes that the player is told of are as short", () => {
+    const { sequence, secondsPerWholeNote } = audioOf(ABC);
+    const timings = [{ midiGraceNotePitches: [{ durationInMeasures: 0.1 }, { durationInMeasures: 0.0001 }] }, {}];
+    make().shortenGraceNotes({ sequence, timings, secondsPerWholeNote, maxMs: 35 });
+    expect(timings[0].midiGraceNotePitches[0].durationInMeasures * secondsPerWholeNote).toBeCloseTo(0.035, 9);
+    expect(timings[0].midiGraceNotePitches[1].durationInMeasures).toBe(0.0001); //shorter than that: left
+  });
+
+  test("a gracenote that is shorter than that is left as it is", () => {
+    const { sequence, secondsPerWholeNote } = audioOf(ABC);
+    const before = notes(sequence).map((n) => ({ ...n }));
+    make().shortenGraceNotes({ sequence, secondsPerWholeNote, maxMs: 10000 });
+    expect(notes(sequence)).toEqual(before);
+  });
+
+  test("does nothing when how long a whole note lasts is not known", () => {
+    const { sequence } = audioOf(ABC);
+    const before = JSON.stringify(sequence);
+    make().shortenGraceNotes({ sequence, secondsPerWholeNote: undefined });
+    expect(JSON.stringify(sequence)).toBe(before);
+  });
+});
