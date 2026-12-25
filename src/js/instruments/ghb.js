@@ -19,15 +19,24 @@ const CHANTER = {
 
 //What a piper calls each pitch
 export const NOTE_LABELS = {
-  67: "Low G",
-  69: "Low A",
+  67: "G",
+  69: "A",
   71: "B",
   73: "C",
   74: "D",
   76: "E",
   78: "F",
-  79: "High G",
-  81: "High A",
+  79: "G",
+  81: "A",
+};
+
+//The two G's and the two A's are told apart by a small word beside the note (see .register in the style sheet),
+//so that the note, and the diagram under it, stay where they are
+export const NOTE_REGISTERS = {
+  67: "low",
+  69: "low",
+  79: "high",
+  81: "high",
 };
 
 //The eight holes of the chanter, top to bottom: the left thumb (on the back), then the left hand's
@@ -89,9 +98,12 @@ export default class GreatHighlandBagpipe extends Instrument {
     return {...CHANTER};
   }
 
-  //What a piper calls the pitch, rather than the pitch's note name: the C# is "C" and the F# is "F"
+  //What a piper calls the pitch, rather than the pitch's note name: the C# is "C" and the F# is "F". The label is HTML:
+  //the G's and A's have "low" or "high" in a small word after the note
   getNoteLabel({pitchIndex, noteName}) {
-    return NOTE_LABELS[pitchIndex] || noteName;
+    const label = NOTE_LABELS[pitchIndex] || noteName;
+    const register = NOTE_REGISTERS[pitchIndex];
+    return register ? `${label}<small class="register">${register}</small>` : label;
   }
 
   //The names of the holes, top to bottom, that getFingering gives a position for each of

@@ -79,7 +79,7 @@ describe("an instrument with drones and a fingering diagram", () => {
   test("notes are named as a piper names them, when the instrument does", () => {
     const player = playerWithBagpipe();
     expect(player.getNoteLabel({ pitchIndex: 73, noteName: "Db" })).toBe("C");
-    expect(player.getNoteLabel({ pitchIndex: 81, noteName: "A" })).toBe("High A");
+    expect(player.getNoteLabel({ pitchIndex: 81, noteName: "A" })).toBe("A<small class=\"register\">high</small>");
     //and by their own name when it does not
     expect(makePlayer().getNoteLabel({ pitchIndex: 73, noteName: "Db" })).toBe("Db");
   });

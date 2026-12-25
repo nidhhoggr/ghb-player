@@ -629,10 +629,28 @@ select {
     text-align: left;
     padding: 15px;
     h1 {
+      position: relative;
       text-align: center;
       font-size: 64px;
     }
   }
+}
+
+//The chanter has one tuning (HP), so there is nothing to choose
+.tuningControls {
+  display: none !important;
+}
+
+//"low" and "high" beside a G or an A. In the note diagram it is out of the flow, so the note stays in the middle
+//and the diagram under it does not move
+.noteDiagram h1 .register {
+  font-size: 14px;
+  font-weight: normal;
+  letter-spacing: 0;
+  line-height: 1;
+  margin: 6px 0 0 4px;
+  position: absolute;
+  white-space: nowrap;
 }
 
 .metaData {
