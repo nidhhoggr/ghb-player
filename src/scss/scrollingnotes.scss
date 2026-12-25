@@ -48,6 +48,12 @@ section {
     color: blue;
     font-size: 12px;
     padding-left: 2px;
+    //"low" and "high" beside a G or an A
+    .register {
+      font-size: 8px;
+      font-weight: normal;
+      margin-left: 2px;
+    }
   }
 }
 

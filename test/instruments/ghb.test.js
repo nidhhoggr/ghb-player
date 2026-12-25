@@ -1,6 +1,6 @@
 import _ from "lodash";
 import Instrument, {
-  possibleTunings, FINGERINGS, HOLES, NOTE_LABELS, BASS_DRONE_VOLUME, GRACE_NOTE_VOLUME,
+  possibleTunings, FINGERINGS, HOLES, NOTE_LABELS, NOTE_REGISTERS, BASS_DRONE_VOLUME, GRACE_NOTE_VOLUME,
 } from "../../src/js/instruments/ghb";
 import { DRONE_STEP_SECONDS, DRONE_NOTE_SECONDS, DRONE_VOLUME } from "folktabs-core/src/js/instruments/base";
 import { instrument as instrumentConfig } from "../../src/js/config/base";
@@ -59,7 +59,9 @@ describe("what a piper calls the notes", () => {
   test("the C# is C, the F# is F, and the two G's and A's are low and high", () => {
     const inst = make();
     const label = (pitchIndex) => inst.getNoteLabel({ pitchIndex, noteName: pitchToNoteName[pitchIndex] });
-    expect(CHANTER_PITCHES.map(label)).toEqual(["Low G", "Low A", "B", "C", "D", "E", "F", "High G", "High A"]);
+    const small = (word) => `<small class="register">${word}</small>`;
+    expect(CHANTER_PITCHES.map(label)).toEqual([`G${small("low")}`, `A${small("low")}`, "B", "C", "D", "E", "F", `G${small("high")}`, `A${small("high")}`]);
+    expect(sorted(_.keys(NOTE_REGISTERS).map(Number))).toEqual([67, 69, 79, 81]);
   });
 
   test("falls back to the note's own name for a pitch that is not on the chanter", () => {
