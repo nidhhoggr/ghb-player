@@ -1,0 +1,9 @@
+%%abc-charset utf-8
+X:3
+T:G Gracenotes
+R:Exercise
+M:4/4
+L:1/4
+Q: "BPM=60"
+K:HP
+| {g}A {g}B {g}c {g}d | {g}e {g}f {g}a2 | {g}f {g}e {g}d {g}c | {g}B {g}A G2 |]

@@ -285,15 +285,23 @@ describe("the scales and exercises", () => {
   const abcjs = require("folktabs-core/src/js/abcjs");
 
   const dir = path.join(__dirname, "../../src/abc");
-  const exercises = fs.readdirSync(dir)
-    .filter((file) => file.endsWith(".abc"))
-    .map((file) => ({ file, abc: fs.readFileSync(path.join(dir, file), "utf8") }))
-    .filter(({ abc }) => /^R:\s*Exercise/m.test(abc));
+  //every .abc file under the abc folder, with its path from there ("Exercises/ChanterScale.abc")
+  const abcFiles = (folder = "") => fs.readdirSync(path.join(dir, folder), { withFileTypes: true }).flatMap((entry) => {
+    const relative = path.join(folder, entry.name);
+    if (entry.isDirectory()) return abcFiles(relative);
+    return entry.name.endsWith(".abc") ? [relative] : [];
+  });
+  const exercises = abcFiles("Exercises").map((file) => ({ file, abc: fs.readFileSync(path.join(dir, file), "utf8") }));
 
   test("the \"?\" opens the chanter scale, which is bundled", () => {
     const file = make().getScaleTuneFile();
     expect(file).toBe("ChanterScale.abc");
-    expect(fs.existsSync(path.join(dir, file))).toBe(true);
+    expect(abcFiles().some((bundled) => path.basename(bundled) === file)).toBe(true);
+  });
+
+  test("the scales and exercises are in a folder of their own, so the player lists them under its name", () => {
+    expect(exercises.length).toBeGreaterThan(0);
+    exercises.forEach(({ abc }) => expect(abc).toMatch(/^R:\s*Exercise/m));
   });
 
   test("there are scales and exercises to practice with", () => {

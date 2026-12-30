@@ -1,0 +1,9 @@
+%%abc-charset utf-8
+X:2
+T:Arpeggios
+R:Exercise
+M:4/4
+L:1/4
+Q: "BPM=70"
+K:HP
+| A c e a | a e c A | A d f a | a f d A | G B d g | g d B G |]
