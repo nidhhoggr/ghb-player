@@ -278,3 +278,45 @@ describe("shortening the gracenotes", () => {
     expect(JSON.stringify(sequence)).toBe(before);
   });
 });
+
+describe("the scales and exercises", () => {
+  const fs = require("fs");
+  const path = require("path");
+  const abcjs = require("folktabs-core/src/js/abcjs");
+
+  const dir = path.join(__dirname, "../../src/abc");
+  const exercises = fs.readdirSync(dir)
+    .filter((file) => file.endsWith(".abc"))
+    .map((file) => ({ file, abc: fs.readFileSync(path.join(dir, file), "utf8") }))
+    .filter(({ abc }) => /^R:\s*Exercise/m.test(abc));
+
+  test("the \"?\" opens the chanter scale, which is bundled", () => {
+    const file = make().getScaleTuneFile();
+    expect(file).toBe("ChanterScale.abc");
+    expect(fs.existsSync(path.join(dir, file))).toBe(true);
+  });
+
+  test("there are scales and exercises to practice with", () => {
+    expect(exercises.length).toBeGreaterThanOrEqual(13);
+  });
+
+  test.each(exercises.map(({ file, abc }) => [file, abc]))("%s only uses notes the chanter has, gracenotes too", (file, abc) => {
+    const tune = abcjs.renderAbcHeadless("*", abc, {})[0];
+    const sequence = tune.setUpAudio({ qpm: 80, defaultQpm: 80, voicesOff: true });
+    const pitches = sequence.tracks.flat().filter((event) => event.cmd === "note").map((event) => event.pitch);
+    expect(pitches.length).toBeGreaterThan(0);
+    expect(_.uniq(pitches).filter((pitch) => !CHANTER_PITCHES.includes(pitch))).toEqual([]);
+  });
+
+  test.each(exercises.map(({ file, abc }) => [file, abc]))("%s plays all its notes when the gracenotes are off", (file, abc) => {
+    const tune = abcjs.renderAbcHeadless("*", abc, {})[0];
+    const sequence = tune.setUpAudio({ qpm: 80, defaultQpm: 80, voicesOff: true });
+    const events = (s) => s.tracks[0].filter((event) => event.cmd === "note");
+    const written = events(sequence).filter((event) => event.volume !== 1);
+    const end = Math.max(...events(sequence).map((event) => event.start + event.duration));
+    make().removeGraceNotes({ sequence });
+    expect(events(sequence).filter((event) => event.volume === 1)).toEqual([]);
+    expect(events(sequence)).toHaveLength(written.length);
+    expect(Math.max(...events(sequence).map((event) => event.start + event.duration))).toBeCloseTo(end, 6);
+  });
+});

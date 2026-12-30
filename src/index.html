@@ -97,7 +97,7 @@
                   <span class="keySigUp" data-tooltip="Key signature (coming soon)">&#8679;</span>
                   <span class="keySigDown" data-tooltip="Key signature (coming soon)">&#8681;</span>
                 </div>
-                <span class="currentKeySig"></span>
+                <span class="keySigValue"><span class="scaleTune" role="button" tabindex="0" aria-label="Open the chanter scale">?</span><span class="currentKeySig"></span></span>
               </div>
             </div>
           </div>
@@ -199,6 +199,21 @@
                   <span class="extraDroneRemove" data-tooltip="Remove the extra drone">&times;</span>
                 </div>
               </div>
+            </div>
+          </div>
+        </div>
+        <div class="controlGroup controlGroupSound">
+          <div class="volumeControls">
+            <span class="title">Volume</span>
+            <div class="controls">
+              <input type="range" class="volumeSlider" aria-label="Volume" value="100">
+              <span class="currentVolume">100%</span>
+            </div>
+          </div>
+          <div class="graceNoteControls hidden">
+            <span class="title">Gracenotes</span>
+            <div class="controls">
+              <span class="graceNotesToggle" role="button" tabindex="0" data-tooltip="Turn the gracenotes off">On</span>
             </div>
           </div>
         </div>

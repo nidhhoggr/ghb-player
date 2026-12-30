@@ -104,26 +104,6 @@ main {
   }
 }
 
-//The window that the row of notes scrolls in: as wide as the screen, not as wide as main. Its margin and padding cancel
-//each other (50% is the width of main's content, 50vw half of the screen), so the notes still start where main's content
-//does, and the notes that have been played go on to the left edge of the screen, and those to come to the right edge.
-//The row is tens of thousands of pixels wide. A phone zooms its layout out to fit the width of the page, which leaves
-//nothing to scroll up and down, unless that width is not counted: what the window clips is not counted.
-.scrollingNotesViewport {
-  margin: 0 calc(50% - 50vw);
-  padding: 0 calc(50vw - 50%);
-  overflow-x: hidden;
-  @supports (overflow: clip) {
-    overflow-x: clip;
-  }
-}
-
-main.pageView .scrollingNotesViewport {
-  margin: 0;
-  padding: 0;
-  overflow: visible;
-}
-
 a {
   color: $link-color;
 }
@@ -1103,48 +1083,11 @@ span.extraDroneUp {
 //bigger targets for the controls on a touch screen (from folktabs-core)
 @import 'touch';
 
-//The footer: the FolkTabs logo linking home, the players and GitHub (a copy of folktabs-core's folktabsfooter.scss, until ghb moves to the release that has it)
-.folktabsFooter {
-  display: flex;
-  flex-direction: column;
-  align-items: center; //in the middle of the page, whatever the page around it does
-  gap: 16px;
-  box-sizing: border-box;
-  width: 100%;
-  padding: 40px 16px 48px;
-  font-size: 0.95rem;
-  color: rgba(255, 255, 255, 0.6);
-  .folktabsLogo {
-    display: block;
-    flex: none;
-    opacity: 0.85;
-    &:hover,
-    &:focus-visible {
-      opacity: 1;
-    }
-  }
-  img {
-    display: block;
-    width: 137px;
-    height: 40px;
-  }
-  nav {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 4px 10px;
-    a {
-      padding: 8px 6px; //a target a finger can hit
-      color: inherit;
-      text-decoration: none;
-      &:hover,
-      &:focus-visible {
-        color: #fff;
-        text-decoration: underline;
-      }
-    }
-  }
-  @media print {
-    display: none;
-  }
-}
+//the row of notes as wide as the screen (from folktabs-core)
+@import 'scrollingviewport';
+
+//the FolkTabs logo and links at the bottom of the page (from folktabs-core)
+@import 'folktabsfooter';
+
+//the volume slider, the gracenotes switch and the "?" that opens the chanter scale (from folktabs-core)
+@import 'soundcontrols';

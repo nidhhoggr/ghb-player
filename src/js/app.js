@@ -13,6 +13,7 @@ import ABCSong from "folktabs-core/src/js/song";
 import ABCPlayer from "folktabs-core/src/js/player";
 import Storage from "folktabs-core/src/js/storage";
 import HPS from "folktabs-core/src/js/hps";
+import { bindVolumeControls } from "folktabs-core/src/js/volume-controls";
 import StateManagement from "folktabs-core/src/js/state";
 import "tippy.js/dist/tippy.css";
 import CustomSelect from "folktabs-core/src/js/vanilla-js-dropdown";
@@ -47,6 +48,7 @@ const abcPlayer = new ABCPlayer({
 });
 abcPlayer.load().then(({player}) => {
   player.tooltipify();
+  bindVolumeControls({player});
 });
 
 //Keeps the app for offline use, and lets it be installed (the service worker is built by webpack in production)

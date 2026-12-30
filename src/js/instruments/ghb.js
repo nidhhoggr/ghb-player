@@ -98,6 +98,12 @@ export default class GreatHighlandBagpipe extends Instrument {
     return "hp";
   }
 
+  //The song that plays the chanter's scale: the "?" above the tuning opens it
+  // eslint-disable-next-line class-methods-use-this
+  getScaleTuneFile() {
+    return "ChanterScale.abc";
+  }
+
   getTuningNotes() {
     return {...CHANTER};
   }
